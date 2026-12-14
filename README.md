@@ -30,7 +30,7 @@
 ### 1. 安装
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/JiayoMa/TongjiCourseSummary.git
 cd TongjiCourseSummary
 
 # 仅做音频抽取与体检（轻量）
