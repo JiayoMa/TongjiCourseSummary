@@ -1,0 +1,12 @@
+# 核心依赖
+requests>=2.31
+numpy>=1.24
+PyYAML>=6.0
+av>=12.0
+
+# ASR（体积较大，仅转写端需要）
+# 若只做音频抽取与体检，可不装以下三项
+funasr>=1.0
+modelscope>=1.9
+torch>=2.0
+torchaudio>=2.0

@@ -1,0 +1,40 @@
+# ===== 敏感信息：绝不入库 =====
+config.yaml
+config.yml
+*.token
+.env
+.env.*
+# 工作区内部数据（含服务器信息、项目笔记）
+.workbuddy-ai/
+
+# ===== 课程内容与中间产物 =====
+out/
+work/
+# 探索阶段的临时脚本（含真实链接，仅本地保留）
+archive/
+*.wav
+*.mp3
+*.opus
+*.mp4
+*.mkv
+*.flv
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ===== 编辑器 / 系统 =====
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp

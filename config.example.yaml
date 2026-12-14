@@ -1,0 +1,42 @@
+# 复制为 config.yaml 后填写。config.yaml 已被 .gitignore 排除，不会入库。
+
+# ===== 平台接入 =====
+# 平台根地址
+base_url: "https://look.tongji.edu.cn"
+# 租户号，通常出现在页面 URL 的 tenant_code 参数
+tenant_id: "222"
+
+# 登录态 token。
+# 获取方式：登录平台后按 F12 -> Console，执行
+#   document.cookie.split('; ').find(c => c.startsWith('_token='))
+# 取等号后的值填在这里。
+# 也可用环境变量 TCS_TOKEN 注入，优先级高于本文件。
+token: ""
+
+# ===== 网络 =====
+# 视频 CDN 会校验 UA，不要随意改成本地默认值
+user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+timeout_open: 20
+timeout_read: 60
+
+# ===== 音频处理 =====
+sample_rate: 16000
+normalize: true
+# 归一化增益上限。设太大（如 >8）会把底噪放大成伪语音，导致 ASR 幻觉
+max_gain: 4.0
+target_peak_ratio: 0.85
+# 峰值低于该值视为静音（16bit 满量程 32767）
+silence_peak_threshold: 1000
+
+# ===== ASR =====
+asr_model: "paraformer-zh"
+vad_model: "fsmn-vad"
+punc_model: "ct-punc"
+device: "cuda:0"          # 无 GPU 时改 "cpu"，速度约慢一个数量级
+batch_size_s: 300
+# 领域热词，空格分隔。对专业课程识别准确率影响显著
+hotwords: ""
+
+# ===== 目录 =====
+output_dir: "out"
+work_dir: "work"
