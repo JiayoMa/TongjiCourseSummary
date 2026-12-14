@@ -29,6 +29,12 @@ target_peak_ratio: 0.85
 silence_peak_threshold: 1000
 
 # ===== ASR =====
+# 后端选择：
+#   local —— 本地 FunASR，需要 NVIDIA GPU，约 180 倍实时，免费
+#   cloud —— OpenAI 兼容接口，无需显卡，按量计费
+asr_backend: "local"
+
+# --- local 后端参数 ---
 asr_model: "paraformer-zh"
 vad_model: "fsmn-vad"
 punc_model: "ct-punc"
@@ -36,6 +42,16 @@ device: "cuda:0"          # 无 GPU 时改 "cpu"，速度约慢一个数量级
 batch_size_s: 300
 # 领域热词，空格分隔。对专业课程识别准确率影响显著
 hotwords: ""
+
+# --- cloud 后端参数（asr_backend=cloud 时生效）---
+# 任何实现了 /v1/audio/transcriptions 的服务都可用
+# 例：OpenAI https://api.openai.com/v1
+#     SiliconFlow https://api.siliconflow.cn/v1
+api_base: "https://api.openai.com/v1"
+api_key: ""               # 或用环境变量 TCS_API_KEY
+api_model: "whisper-1"    # 按服务商支持的模型名填写
+# 切片时长。服务商通常限制单文件 25MB，16k 单声道 10 分钟约 19MB
+cloud_chunk_sec: 600
 
 # ===== 目录 =====
 output_dir: "out"

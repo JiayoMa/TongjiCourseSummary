@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from .api import PlatformClient, PlatformError
-from .asr import ASRError, Transcriber, format_timed, timeline_outline
+from .asr import ASRError, create_backend, format_timed, timeline_outline
 from .audio import AudioError, analyze_wav, extract_audio, normalize_wav, sample_speech_profile
 from .config import Config
 
@@ -30,7 +30,7 @@ class Pipeline:
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
         self.client = PlatformClient(cfg)
-        self.transcriber = Transcriber(cfg)
+        self.backend = create_backend(cfg)
         self.manifest_path = Path(cfg.output_dir) / "manifest.json"
         self.manifest = self._load_manifest()
 
@@ -117,20 +117,21 @@ class Pipeline:
                 src = wav_raw
 
             # 3) 转写
-            asr = self.transcriber.transcribe(src)
+            asr = self.backend.transcribe(src, audio_sec=ex["seconds"])
             record.update(
                 {
-                    "chars": asr["chars"],
-                    "sentences": asr["sentence_count"],
-                    "asr_seconds": asr["elapsed_sec"],
+                    "chars": asr.chars,
+                    "sentences": asr.sentence_count,
+                    "asr_seconds": asr.elapsed_sec,
+                    "backend": asr.backend,
                 }
             )
 
             # 4) 落盘
             base.parent.mkdir(parents=True, exist_ok=True)
-            (base.with_suffix(".txt")).write_text(asr["text"], encoding="utf-8")
+            (base.with_suffix(".txt")).write_text(asr.text, encoding="utf-8")
             (Path(str(base) + "_timed.txt")).write_text(
-                format_timed(asr["sentences"]), encoding="utf-8"
+                format_timed(asr.sentences), encoding="utf-8"
             )
             (base.with_suffix(".json")).write_text(
                 json.dumps(
@@ -140,15 +141,16 @@ class Pipeline:
                         "title": title,
                         "url": url,
                         "duration_sec": ex["seconds"],
-                        "text": asr["text"],
-                        "sentences": asr["sentences"],
+                        "backend": asr.backend,
+                        "text": asr.text,
+                        "sentences": asr.sentences,
                     },
                     ensure_ascii=False,
                     indent=1,
                 ),
                 encoding="utf-8",
             )
-            outline = timeline_outline(asr["sentences"])
+            outline = timeline_outline(asr.sentences)
             (Path(str(base) + "_timeline.txt")).write_text(outline, encoding="utf-8")
 
             record["status"] = "done"

@@ -80,7 +80,35 @@ ASR 会输出大量重复幻觉文本（实测得到整段"个个个个…"）�
 课程 B 属于录播设备未采到声音，任何 ASR 都无法恢复。
 因此 `probe` 子命令与 `check_media` 会在转写前采样多个时间点，先判断是否值得处理。
 
-## 决策 6：取播放地址的鉴权限制
+## 决策 6：ASR 后端做成可插拔
+
+工具的使用者硬件条件差异很大：有人有 4090，有人只有轻薄本。
+把转写绑定在单一后端上，等于把一半用户挡在门外。
+
+因此 ASR 层抽象为 `ASRBackend` 协议，只要求实现一个方法：
+
+```python
+def transcribe(self, wav_path, audio_sec) -> TranscriptResult
+```
+
+两个实现：
+
+| 实现 | 文件 | 依赖 | 适用 |
+|---|---|---|---|
+| `LocalFunASR` | `src/asr/local.py` | funasr + torch + GPU | 有显卡 |
+| `OpenAICompatibleASR` | `src/asr/cloud.py` | requests + API key | 无显卡 |
+
+`create_backend(cfg)` 按 `config.asr_backend` 返回实例，上层 `pipeline` 不感知具体实现。
+
+**云端后端的两个实现细节**（`src/asr/cloud.py`）：
+
+1. **必须切片**。服务商普遍限制单文件 25 MB，而 2 小时 16k 单声道音频约 230 MB，
+   直传会 413。默认按 10 分钟切片（约 19 MB），切完立即清理临时文件。
+2. **时间戳降级**。先请求 `response_format=verbose_json` 拿句级 segments；
+   若服务商不支持（返回 400/415），退化为按切片起点估算，精度为切片粒度。
+   这条降级路径是必要的——多数国产服务只返回纯文本。
+
+## 决策 7：取播放地址的鉴权限制
 
 播放地址接口需要 `Authorization: Bearer <token>`，token 存于浏览器 cookie `_token`。
 

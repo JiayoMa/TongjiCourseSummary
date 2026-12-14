@@ -49,6 +49,38 @@ sent = [{"start": 1000, "text": "a" * 60}, {"start": 400000, "text": "b" * 60}]
 tl = timeline_outline(sent)
 check("按窗口聚合产生两个节点", len(tl.splitlines()) == 2, tl)
 
+print("== ASR 后端工厂 ==")
+from src.asr import ASRError, LocalFunASR, OpenAICompatibleASR, create_backend
+
+b_local = create_backend(Config(asr_backend="local"))
+check("local 返回 LocalFunASR", isinstance(b_local, LocalFunASR), type(b_local).__name__)
+
+b_alias = create_backend(Config(asr_backend="funasr"))
+check("funasr 别名可用", isinstance(b_alias, LocalFunASR))
+
+try:
+    create_backend(Config(asr_backend="cloud", api_key=""))
+    check("云端缺 key 应报错", False, "未抛异常")
+except ASRError:
+    check("云端缺 key 报错", True)
+
+b_cloud = create_backend(Config(asr_backend="cloud", api_key="sk-test"))
+check("cloud 返回云端后端", isinstance(b_cloud, OpenAICompatibleASR), type(b_cloud).__name__)
+
+try:
+    create_backend(Config(asr_backend="unknown"))
+    check("未知后端应报错", False)
+except ASRError:
+    check("未知后端报错", True)
+
+print("== TranscriptResult ==")
+from src.asr import TranscriptResult
+
+r = TranscriptResult(text="一二三", sentences=[{"start": 0, "text": "一"}], elapsed_sec=2.0, audio_sec=600.0)
+check("chars 计算", r.chars == 3, str(r.chars))
+check("speedup 计算", r.speedup == 300.0, str(r.speedup))
+check("as_dict 字段完整", set(r.as_dict()) >= {"text", "chars", "speedup", "backend"})
+
 print()
 if failures:
     print("失败 %d 项: %s" % (len(failures), ", ".join(failures)))

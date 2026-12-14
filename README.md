@@ -7,11 +7,26 @@
 ## 特性
 
 - **视频零落盘**：从 HTTP 流直接解码音轨，磁盘上只产生音频与文本
-- **中文优先**：采用阿里 FunASR Paraformer，中文识别与标点质量优于通用 whisper
+- **双后端可选**：有显卡用本地 FunASR（免费、极快）；没显卡用云端 API（几块钱一门课）
+- **中文优先**：本地后端采用阿里 FunASR Paraformer，中文识别与标点质量优于通用 whisper
 - **带时间戳**：每句可回溯到原片位置，结论可核验
 - **转写前体检**：先判断录播是否真的录到了声音，避免对无声视频做无用功
 - **断点续跑**：已完成的讲次自动跳过，中断后可从原处继续
 - **热词支持**：注入领域术语表，显著降低专业词汇误识率
+
+> **第一次用？直接看 [零基础教程](docs/quickstart.md)**，不需要编程经验。
+
+## 两种后端怎么选
+
+| | 本地 FunASR | 云端 API |
+|---|---|---|
+| 硬件要求 | NVIDIA GPU（8G 显存以上） | 无 |
+| 速度 | 约 180 倍实时 | 取决于网络与服务商 |
+| 费用 | 免费 | 约几元 / 门课 |
+| 时间戳精度 | 句级 | 句级（部分服务商）或切片级 |
+| 适合 | 有显卡、课程多 | 普通笔记本、偶尔用 |
+
+切换只需改 `config.yaml` 里的 `asr_backend`，代码无需改动。
 
 ## 实测性能
 
@@ -27,34 +42,25 @@
 
 ## 快速开始
 
-### 1. 安装
+> 零基础用户请直接看 **[docs/quickstart.md](docs/quickstart.md)**，那里有逐步截图说明与常见问题。
+
+### 三步走
 
 ```bash
+# 1. 克隆
 git clone https://github.com/JiayoMa/TongjiCourseSummary.git
 cd TongjiCourseSummary
 
-# 仅做音频抽取与体检（轻量）
+# 2. 装依赖（无显卡时不要装最后一行）
 pip install requests numpy pyyaml av
+pip install funasr modelscope torch torchaudio   # 仅本地后端需要
 
-# 需要转写时，再装 ASR 依赖（体积较大）
-pip install funasr modelscope torch torchaudio
+# 3. 配置
+cp config.example.yaml config.yaml   # Windows: copy config.example.yaml config.yaml
+# 编辑 config.yaml，填入 token（获取方式见下）
 ```
 
-Linux 服务器可用脚本一键准备：
-
-```bash
-bash scripts/setup_server.sh
-```
-
-### 2. 配置
-
-```bash
-cp config.example.yaml config.yaml
-```
-
-编辑 `config.yaml`，填入平台地址与 token。
-
-**token 获取方式**：登录平台后按 `F12` → Console，执行
+**获取 token**：登录平台后按 `F12` → Console，执行
 
 ```js
 document.cookie.split('; ').find(c => c.startsWith('_token='))
@@ -64,30 +70,26 @@ document.cookie.split('; ').find(c => c.startsWith('_token='))
 
 > `config.yaml` 已在 `.gitignore` 中排除，不会被提交。
 
-### 3. 使用
-
-**体检一段视频**（先确认有声音再批量处理）
+### 使用
 
 ```bash
-python -m src.cli probe --page "https://<platform>/livingroom?course_id=...&sub_id=..."
-```
+# 先体检（强烈建议）：确认视频有声音
+python -m src.cli probe --page "<播放页链接>"
 
-**处理单讲**
-
-```bash
+# 处理单讲
 python -m src.cli lecture --page "<播放页链接>" --course "课程名" --title "第1讲"
-```
 
-**处理整门课**（需要有效 token）
-
-```bash
+# 整门课批量（需有效 token）
 python -m src.cli course <course_id>
+
+# 转写本地音频
+python -m src.cli transcribe audio.wav --timed
 ```
 
-**转写本地音频**
+Linux 服务器可用脚本一键准备环境：
 
 ```bash
-python -m src.cli transcribe audio.wav --timed
+bash scripts/setup_server.sh
 ```
 
 ## 输出结构

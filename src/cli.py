@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 from .api import PlatformClient, PlatformError, parse_livingroom_url
-from .asr import ASRError, Transcriber, format_timed, timeline_outline
+from .asr import ASRError, create_backend, format_timed, timeline_outline
 from .audio import AudioError, analyze_wav, extract_audio, normalize_wav
 from .config import load_config
 from .pipeline import Pipeline
@@ -91,16 +91,19 @@ def cmd_transcribe(args, cfg) -> int:
         src = wav.with_name(wav.stem + "_norm.wav")
         nz = normalize_wav(wav, src, cfg)
         print("归一化:", nz)
-    asr = Transcriber(cfg).transcribe(src)
-    print(f"\n{asr['chars']} 字 / {asr['sentence_count']} 句 / {asr['elapsed_sec']}s")
+    asr = create_backend(cfg).transcribe(src, audio_sec=stat["seconds"])
+    print(
+        f"\n{asr.chars} 字 / {asr.sentence_count} 句 / {asr.elapsed_sec}s"
+        f" | 后端 {asr.backend}"
+    )
     if args.outline:
-        print("\n" + timeline_outline(asr["sentences"]))
+        print("\n" + timeline_outline(asr.sentences))
     elif args.timed:
-        print("\n" + format_timed(asr["sentences"])[:3000])
+        print("\n" + format_timed(asr.sentences)[:3000])
     else:
-        print("\n" + asr["text"][:2000])
+        print("\n" + asr.text[:2000])
     if args.save:
-        Path(args.save).write_text(asr["text"], encoding="utf-8")
+        Path(args.save).write_text(asr.text, encoding="utf-8")
         print("\n已保存:", args.save)
     return 0
 

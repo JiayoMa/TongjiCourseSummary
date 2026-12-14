@@ -46,12 +46,19 @@ class Config:
     silence_peak_threshold: int = 1000
 
     # ASR
+    asr_backend: str = "local"  # local=本地FunASR(需GPU) / cloud=OpenAI兼容接口
     asr_model: str = "paraformer-zh"
     vad_model: str = "fsmn-vad"
     punc_model: str = "ct-punc"
     device: str = "cuda:0"
     batch_size_s: int = 300
     hotwords: str = ""
+
+    # 云端后端（asr_backend=cloud 时生效）
+    api_base: str = "https://api.openai.com/v1"
+    api_key: str = ""
+    api_model: str = "whisper-1"
+    cloud_chunk_sec: int = 600  # 切片时长，需保证单片 < 服务商大小限制
 
     # 目录
     output_dir: Path = field(default_factory=lambda: Path("out"))
@@ -118,6 +125,10 @@ def load_config(path: str | Path | None = None) -> Config:
         "device": "TCS_DEVICE",
         "asr_model": "TCS_ASR_MODEL",
         "hotwords": "TCS_HOTWORDS",
+        "asr_backend": "TCS_ASR_BACKEND",
+        "api_base": "TCS_API_BASE",
+        "api_key": "TCS_API_KEY",
+        "api_model": "TCS_API_MODEL",
     }
     for key, env_name in env_map.items():
         val = _env(env_name)
