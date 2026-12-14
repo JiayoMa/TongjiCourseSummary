@@ -21,6 +21,7 @@ from .asr import ASRError, create_backend, format_timed, timeline_outline
 from .audio import AudioError, analyze_wav, extract_audio, normalize_wav
 from .config import load_config
 from .pipeline import Pipeline
+from .summarize import SummarizeError
 
 
 def _print(obj) -> None:
@@ -61,7 +62,12 @@ def cmd_lecture(args, cfg) -> int:
         url = PlatformClient(cfg).get_play_url(sub_id)
 
     res = p.process_lecture(
-        url, args.course, args.sub_id or "0", title=args.title, force=args.force
+        url,
+        args.course,
+        args.sub_id or "0",
+        title=args.title,
+        force=args.force,
+        summarize=args.summarize,
     )
     _print(res)
     return 0 if res.get("status") in ("done", "skipped") else 1
@@ -69,7 +75,7 @@ def cmd_lecture(args, cfg) -> int:
 
 def cmd_course(args, cfg) -> int:
     p = Pipeline(cfg)
-    results = p.process_course(args.course_id, force=args.force)
+    results = p.process_course(args.course_id, force=args.force, summarize=args.summarize)
     done = sum(1 for r in results if r.get("status") == "done")
     skipped = sum(1 for r in results if r.get("status") == "skipped")
     failed = [r for r in results if r.get("status") == "failed"]
@@ -125,11 +131,17 @@ def build_parser() -> argparse.ArgumentParser:
     p2.add_argument("--title", default="", help="讲次标题")
     p2.add_argument("--sub-id", default="", help="讲次 ID")
     p2.add_argument("--force", action="store_true", help="已完成的也重跑")
+    p2.add_argument(
+        "--summarize", action="store_true", help="额外调用 agi 平台生成结构化笔记"
+    )
     p2.set_defaults(func=cmd_lecture)
 
     p3 = sub.add_parser("course", help="处理整门课（需 token）")
     p3.add_argument("course_id")
     p3.add_argument("--force", action="store_true")
+    p3.add_argument(
+        "--summarize", action="store_true", help="额外调用 agi 平台生成结构化笔记"
+    )
     p3.set_defaults(func=cmd_course)
 
     p4 = sub.add_parser("transcribe", help="转写本地音频")
@@ -147,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_config(args.config)
     try:
         return args.func(args, cfg)
-    except (PlatformError, AudioError, ASRError) as e:
+    except (PlatformError, AudioError, ASRError, SummarizeError) as e:
         print(f"错误: {e}", file=sys.stderr)
         return 1
 

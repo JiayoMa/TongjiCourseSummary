@@ -18,6 +18,7 @@ from .api import PlatformClient, PlatformError
 from .asr import ASRError, create_backend, format_timed, timeline_outline
 from .audio import AudioError, analyze_wav, extract_audio, normalize_wav, sample_speech_profile
 from .config import Config
+from .summarize import SummarizeError, Summarizer
 
 
 def _safe(name: str) -> str:
@@ -77,6 +78,7 @@ class Pipeline:
         sub_id: str | int,
         title: str = "",
         force: bool = False,
+        summarize: bool = False,
     ) -> dict[str, Any]:
         key = self._key(course, sub_id)
         prev = self.manifest["lectures"].get(key)
@@ -153,6 +155,20 @@ class Pipeline:
             outline = timeline_outline(asr.sentences)
             (Path(str(base) + "_timeline.txt")).write_text(outline, encoding="utf-8")
 
+            # 5) 可选：调用 agi 平台生成结构化笔记
+            #    总结失败不应影响逐字稿交付，因此单独捕获
+            if summarize:
+                try:
+                    sm = Summarizer(self.cfg).summarize(asr.text, course, title)
+                    header = f"# {course}" + (f" · {title}" if title else "") + "\n\n"
+                    (Path(str(base) + "_notes.md")).write_text(
+                        header + sm["notes"], encoding="utf-8"
+                    )
+                    record["notes_chars"] = sm["chars"]
+                    record["notes_seconds"] = sm["elapsed_sec"]
+                except SummarizeError as e:
+                    record["notes_error"] = str(e)
+
             record["status"] = "done"
             record["finished_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
             self.manifest["lectures"][key] = record
@@ -173,7 +189,9 @@ class Pipeline:
 
     # ---------- 整门课 ----------
 
-    def process_course(self, course_id: str | int, force: bool = False) -> list[dict[str, Any]]:
+    def process_course(
+        self, course_id: str | int, force: bool = False, summarize: bool = False
+    ) -> list[dict[str, Any]]:
         detail = self.client.get_course_detail(course_id)
         course_name = detail.get("title") or f"course_{course_id}"
         subs = detail.get("subs") or []
@@ -194,6 +212,8 @@ class Pipeline:
                 )
                 continue
             results.append(
-                self.process_lecture(url, course_name, sub_id, title=title, force=force)
+                self.process_lecture(
+                    url, course_name, sub_id, title=title, force=force, summarize=summarize
+                )
             )
         return results

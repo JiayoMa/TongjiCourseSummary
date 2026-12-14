@@ -53,6 +53,16 @@ api_model: "whisper-1"    # 按服务商支持的模型名填写
 # 切片时长。服务商通常限制单文件 25MB，16k 单声道 10 分钟约 19MB
 cloud_chunk_sec: 600
 
+# ===== 课程总结（可选）=====
+# 对接同济 AI 服务平台，OpenAI 兼容接口。用于把逐字稿整理成结构化笔记。
+# 获取 key：登录 agi.tongji.edu.cn → 订阅计划 → 我的 API Key → 创建
+agi_base: "https://agi.tongji.edu.cn/v1"
+agi_api_key: ""           # 或用环境变量 TCS_AGI_KEY
+agi_model: "DeepSeek-V4.1-Flash"
+# 思考型模型会先消耗 reasoning token，给少了会导致正文为空。
+# 实测 4000 时正文为空，16000 可正常产出。
+agi_max_tokens: 16000
+
 # ===== 目录 =====
 output_dir: "out"
 work_dir: "work"

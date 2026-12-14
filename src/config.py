@@ -60,6 +60,13 @@ class Config:
     api_model: str = "whisper-1"
     cloud_chunk_sec: int = 600  # 切片时长，需保证单片 < 服务商大小限制
 
+    # 课程总结（对接同济 AI 服务平台，OpenAI 兼容）
+    agi_base: str = "https://agi.tongji.edu.cn/v1"
+    agi_api_key: str = ""
+    agi_model: str = "DeepSeek-V4.1-Flash"
+    # 思考型模型会先消耗 reasoning token，给少了会导致正文为空
+    agi_max_tokens: int = 16000
+
     # 目录
     output_dir: Path = field(default_factory=lambda: Path("out"))
     work_dir: Path = field(default_factory=lambda: Path("work"))
@@ -129,6 +136,9 @@ def load_config(path: str | Path | None = None) -> Config:
         "api_base": "TCS_API_BASE",
         "api_key": "TCS_API_KEY",
         "api_model": "TCS_API_MODEL",
+        "agi_base": "TCS_AGI_BASE",
+        "agi_api_key": "TCS_AGI_KEY",
+        "agi_model": "TCS_AGI_MODEL",
     }
     for key, env_name in env_map.items():
         val = _env(env_name)

@@ -13,6 +13,7 @@
 - **转写前体检**：先判断录播是否真的录到了声音，避免对无声视频做无用功
 - **断点续跑**：已完成的讲次自动跳过，中断后可从原处继续
 - **热词支持**：注入领域术语表，显著降低专业词汇误识率
+- **自动成笔记**：接同济 AI 平台（1M 上下文），逐字稿直接转结构化笔记，并自动纠正术语错误
 
 > **第一次用？直接看 [零基础教程](docs/quickstart.md)**，不需要编程经验。
 
@@ -79,12 +80,29 @@ python -m src.cli probe --page "<播放页链接>"
 # 处理单讲
 python -m src.cli lecture --page "<播放页链接>" --course "课程名" --title "第1讲"
 
+# 处理单讲并生成结构化笔记（需配置 agi_api_key）
+python -m src.cli lecture --page "<播放页链接>" --course "课程名" --title "第1讲" --summarize
+
 # 整门课批量（需有效 token）
-python -m src.cli course <course_id>
+python -m src.cli course <course_id> --summarize
 
 # 转写本地音频
 python -m src.cli transcribe audio.wav --timed
 ```
+
+### 关于自动成笔记
+
+`--summarize` 会调用同济 AI 服务平台（`agi.tongji.edu.cn`）把逐字稿整理成结构化笔记。
+
+配置方式：在 `config.yaml` 填 `agi_api_key`（登录平台 → 订阅计划 → 我的 API Key → 创建）。
+
+实测效果（2.5 万字逐字稿 → 约 8000 字笔记，39 秒）：
+- 自动纠正 ASR 术语错误：把谐音误识的专业词还原为正确写法，并在术语表中标注
+- 按讲解逻辑分层，保留老师举的例子
+- 标出重点强调内容
+
+> ⚠️ 注意：DeepSeek-V4.1-Flash 是思考型模型，`agi_max_tokens` 必须给足。
+> 实测设为 4000 时 token 全被 reasoning 消耗，正文返回空字符串；16000 才正常。
 
 Linux 服务器可用脚本一键准备环境：
 
@@ -99,6 +117,7 @@ out/
 ├── 课程名_第1讲.txt              # 纯文本逐字稿
 ├── 课程名_第1讲_timed.txt        # 每句带 [HH:MM:SS]
 ├── 课程名_第1讲_timeline.txt     # 每5分钟一节点的时间线骨架
+├── 课程名_第1讲_notes.md         # 结构化笔记（使用 --summarize 时生成）
 ├── 课程名_第1讲.json             # 完整结构化数据（含句级时间戳）
 └── manifest.json                 # 进度与错误记录，支持断点续跑
 ```
